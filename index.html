@@ -190,7 +190,7 @@ dialog h2{margin-bottom:12px}
   <form method="dialog" id="f-clave">
     <h2>Clave de acceso</h2>
     <p class="nota">Escribe la clave de tu proyecto "Mi día". Se guarda solo en este dispositivo.</p>
-    <div class="campo"><input type="password" id="c-val" autocomplete="off" required></div>
+    <div class="campo"><input type="text" id="c-val" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
     <div class="acc"><button class="prim" type="submit">Entrar</button></div>
   </form>
 </dialog>
@@ -224,15 +224,23 @@ function api(path,opt={}){
 }
 const rpc=(fn,args)=>api('/rpc/'+fn,{method:'POST',body:args});
 
+function comprobarClave(){ if(!clave) return; rpc('clave_ok',{}).then(ok=>{ if(!ok){ aviso('La clave guardada no es correcta'); pedirClave(); } }).catch(()=>{}); }
 function pedirClave(){ $('c-val').value=''; $('d-clave').showModal(); }
 $('f-clave').addEventListener('submit',e=>{
-  e.preventDefault(); clave=$('c-val').value.trim();
-  api('/proveedores?select=id&limit=1').then(r=>{
-    if(!r.length && !proveedores.length){ /* puede estar vacía; comprobamos con rutinas */ }
+  e.preventDefault(); const prueba=$('c-val').value.replace(/\s+/g,'').toLowerCase(); const antes=clave; clave=prueba;
+  rpc('clave_ok',{}).then(ok=>{
+    if(!ok){ clave=antes; aviso('Clave incorrecta, revísala'); return; }
     try{localStorage.setItem('midia.clave',clave);}catch(x){}
-    $('d-clave').close(); cargarTodo();
-  }).catch(()=>aviso('No se pudo conectar'));
+    $('d-clave').close(); aviso('Clave correcta ✓'); cargarTodo();
+  }).catch(()=>{ clave=antes; aviso('No se pudo conectar'); });
 });
+// Mensaje claro cuando algo falla al guardar
+function fallo(err){
+  const t=String(err&&err.message||err);
+  if(/row-level security|42501|401/.test(t)){ aviso('La clave guardada no es correcta'); pedirClave(); }
+  else if(/Failed to fetch|NetworkError|Load failed/i.test(t)) aviso('Sin conexión, inténtalo de nuevo');
+  else aviso('Error: '+t.replace(/[{}"]/g,' ').slice(0,90));
+}
 $('b-clave').onclick=pedirClave;
 
 function opcionesCat(sel){ $(sel).innerHTML=Object.keys(CATS).map(k=>'<option value="'+k+'">'+CATS[k]+'</option>').join(''); }
@@ -297,7 +305,7 @@ function guardar(ev){
     aviso('✓ '+ev.titulo+' · '+dd+(ev.hora?' '+ev.hora:''));
     if(ev.fecha!==dia){ dia=ev.fecha; textoFecha(); }
     cargarDia();
-  }).catch(()=>aviso('Error al guardar'));
+  }).catch(fallo);
 }
 
 // ---- Frase rápida: "harinas mañana 10", "factura lunes 5pm", "llamar a Juan 12:30" ----
@@ -379,7 +387,7 @@ $('lista').addEventListener('click',e=>{
   if(b.dataset.n!==undefined){ const i=items[b.dataset.n]; i.hecho=!i.hecho; pintarDia();
     rpc('marcar',{p_tipo:i.tipo,p_id:i.id,p_dia:dia,p_hecho:i.hecho}).catch(()=>{i.hecho=!i.hecho;pintarDia();aviso('Error');}); }
   if(b.dataset.d!==undefined){ const i=items[b.dataset.d];
-    api('/eventos?id=eq.'+i.id,{method:'DELETE'}).then(()=>{aviso('Borrado');cargarDia();}).catch(()=>aviso('Error')); }
+    api('/eventos?id=eq.'+i.id,{method:'DELETE'}).then(()=>{aviso('Borrado');cargarDia();}).catch(fallo); }
 });
 
 function cargarDia(){ return rpc('mi_dia',{dia}).then(r=>{items=r||[];pintarDia();}).catch(()=>aviso('Sin conexión')); }
@@ -396,7 +404,7 @@ $('f-rut').addEventListener('submit',e=>{
   const dias=[...$('r-dias').querySelectorAll('input:checked')].map(x=>Number(x.value));
   if(!dias.length) return aviso('Elige al menos un día');
   api('/rutinas',{method:'POST',prefer:'return=minimal',body:{titulo:$('r-tit').value.trim(),hora:$('r-hora').value||null,categoria:$('r-cat').value,dias}})
-    .then(()=>{$('r-tit').value='';aviso('Rutina añadida ✓');cargarTodo();}).catch(()=>aviso('Error'));
+    .then(()=>{$('r-tit').value='';aviso('Rutina añadida ✓');cargarTodo();}).catch(fallo);
 });
 
 function pintarAjustes(){
@@ -412,12 +420,12 @@ $('f-prov').addEventListener('submit',e=>{
   e.preventDefault(); const nombre=$('p-nom').value.trim(); if(!nombre) return;
   api('/proveedores',{method:'POST',prefer:'return=representation',body:{nombre}})
     .then(r=>api('/plantillas',{method:'POST',prefer:'return=minimal',body:{categoria:'compras',titulo:'Compra a '+nombre,proveedor_id:r[0].id,orden:r[0].id}}))
-    .then(()=>{$('p-nom').value='';aviso('Proveedor añadido ✓');cargarTodo();}).catch(()=>aviso('Error'));
+    .then(()=>{$('p-nom').value='';aviso('Proveedor añadido ✓');cargarTodo();}).catch(fallo);
 });
 $('f-pla').addEventListener('submit',e=>{
   e.preventDefault();
   api('/plantillas',{method:'POST',prefer:'return=minimal',body:{titulo:$('pl-tit').value.trim(),hora:$('pl-hora').value||null,categoria:$('pl-cat').value,orden:500}})
-    .then(()=>{$('pl-tit').value='';aviso('Botón añadido ✓');cargarTodo();}).catch(()=>aviso('Error'));
+    .then(()=>{$('pl-tit').value='';aviso('Botón añadido ✓');cargarTodo();}).catch(fallo);
 });
 
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
@@ -434,7 +442,7 @@ function cargarTodo(){
     .catch(()=>aviso('Sin conexión'));
 }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && clave){ if(dia<hoyISO()) dia=hoyISO(); textoFecha(); cargarDia(); } });
-textoFecha(); cargarTodo();
+textoFecha(); cargarTodo(); comprobarClave();
 }
 </script>
 </body>
