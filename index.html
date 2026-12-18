@@ -69,6 +69,13 @@ dialog h2{margin-bottom:12px}
 #aviso{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;display:none;z-index:9}
 .lista-admin li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .nota{font-size:13px;color:var(--mut)}
+#f-frase{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:4px}
+#frase-prev{min-height:20px;margin-bottom:10px}
+#frase-prev b{color:var(--ink)}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.horas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.horas button{padding:0 4px;font-variant-numeric:tabular-nums}
+.horas button.sug{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -87,6 +94,11 @@ dialog h2{margin-bottom:12px}
   <div class="vista on" id="v-dia">
     <section>
       <h2>Apuntar rápido</h2>
+      <form id="f-frase" autocomplete="off">
+        <input type="text" id="frase" placeholder="harinas mañana 10" enterkeyhint="done" aria-label="Escribe y guarda en una frase">
+        <button class="prim" type="submit" aria-label="Guardar frase">Guardar</button>
+      </form>
+      <div id="frase-prev" class="nota" aria-live="polite"></div>
       <div id="rapidos"></div>
     </section>
     <section>
@@ -149,6 +161,13 @@ dialog h2{margin-bottom:12px}
   <button data-v="v-rut">Rutinas</button>
   <button data-v="v-prov">Ajustes</button>
 </nav>
+
+<dialog id="d-rap">
+  <h2 id="rap-tit"></h2>
+  <div class="campo"><span>Día</span><div class="chips" id="rap-dias"></div></div>
+  <div class="campo"><span>Toca la hora y se guarda</span><div class="chips horas" id="rap-horas"></div></div>
+  <div class="acc"><button type="button" id="rap-mas">Más opciones</button><button type="button" id="rap-cerrar">Cancelar</button></div>
+</dialog>
 
 <dialog id="d-ev">
   <form method="dialog" id="f-ev">
@@ -243,7 +262,81 @@ function pintarRapidos(){
 $('rapidos').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   if(b.id==='b-nuevo') return abrirEvento({});
-  const p=plantillas.find(x=>String(x.id)===b.dataset.pl); if(p) abrirEvento(p);
+  const p=plantillas.find(x=>String(x.id)===b.dataset.pl); if(p) abrirRapido(p);
+});
+
+// ---- Guardar con dos toques: botón → hora ----
+let rap=null, rapDia=null;
+const sumarDias=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const f=new Date(y,m-1,d+n);return iso(f);};
+function horasRapidas(p){
+  const d=new Date(), h=d.getHours(), out=[];
+  if(p.hora) out.push({t:hm(p.hora),sug:1});
+  if(rapDia===hoyISO()){ out.push({t:pad((h+1)%24)+':00',l:'En 1 h'}); out.push({t:pad((h+2)%24)+':00',l:'En 2 h'}); }
+  ['09:00','11:00','13:00','15:00','17:00','19:00'].forEach(t=>{ if(!out.some(o=>o.t===t)) out.push({t}); });
+  out.push({t:null,l:'Sin hora'});
+  return out.slice(0,12);
+}
+function pintarRapido(){
+  const dias=[[hoyISO(),'Hoy'],[manISO(),'Mañana'],[sumarDias(hoyISO(),2),'Pasado']];
+  if(!dias.some(x=>x[0]===rapDia)) dias.push([rapDia,rapDia.slice(8)+'/'+rapDia.slice(5,7)]);
+  $('rap-dias').innerHTML=dias.map(x=>'<button type="button" data-f="'+x[0]+'" class="'+(x[0]===rapDia?'on':'')+'">'+x[1]+'</button>').join('');
+  $('rap-horas').innerHTML=horasRapidas(rap).map(o=>'<button type="button" data-h="'+(o.t||'')+'" class="'+(o.sug?'sug':'')+'">'+(o.l?o.l+(o.t&&o.l!=='Sin hora'?'<br><small>'+o.t+'</small>':''):o.t)+'</button>').join('');
+}
+function abrirRapido(p){ rap=p; rapDia=dia; $('rap-tit').textContent=p.titulo; pintarRapido(); $('d-rap').showModal(); }
+$('rap-dias').addEventListener('click',e=>{const b=e.target.closest('[data-f]'); if(!b) return; rapDia=b.dataset.f; pintarRapido();});
+$('rap-horas').addEventListener('click',e=>{const b=e.target.closest('[data-h]'); if(!b) return;
+  $('d-rap').close();
+  guardar({titulo:rap.titulo,fecha:rapDia,hora:b.dataset.h||null,aviso_min:rap.aviso_min??10,categoria:rap.categoria||'otro'});});
+$('rap-cerrar').onclick=()=>$('d-rap').close();
+$('rap-mas').onclick=()=>{ $('d-rap').close(); abrirEvento(rap); $('e-fecha').value=rapDia; };
+
+let ultimo=null;
+function guardar(ev){
+  return api('/eventos',{method:'POST',body:ev,prefer:'return=representation'}).then(r=>{
+    ultimo=r&&r[0]; const dd=ev.fecha===hoyISO()?'hoy':ev.fecha===manISO()?'mañana':ev.fecha.slice(8)+'/'+ev.fecha.slice(5,7);
+    aviso('✓ '+ev.titulo+' · '+dd+(ev.hora?' '+ev.hora:''));
+    if(ev.fecha!==dia){ dia=ev.fecha; textoFecha(); }
+    cargarDia();
+  }).catch(()=>aviso('Error al guardar'));
+}
+
+// ---- Frase rápida: "harinas mañana 10", "factura lunes 5pm", "llamar a Juan 12:30" ----
+const quitarAc=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const SEM={domingo:0,lunes:1,martes:2,miercoles:3,jueves:4,viernes:5,sabado:6};
+function entender(txt){
+  let t=' '+quitarAc(txt.trim())+' ', fecha=hoyISO(), hora=null, cat='otro';
+  const quita=re=>{t=t.replace(re,' ');};
+  if(/ pasado manana /.test(t)){fecha=sumarDias(hoyISO(),2);quita(/ pasado manana /);}
+  else if(/ manana /.test(t)){fecha=manISO();quita(/ manana /);}
+  else if(/ hoy /.test(t)){quita(/ hoy /);}
+  else { for(const k in SEM){ const re=new RegExp(' (el )?'+k+' '); if(re.test(t)){ const dif=(SEM[k]-new Date().getDay()+7)%7||7; fecha=sumarDias(hoyISO(),dif); quita(re); break; } } }
+  const todas=[...t.matchAll(/ (a las |a la )?(\d{1,2})(?::|\.|h)?(\d{2})? ?(am|pm|de la tarde|de la noche|de la manana)?(?= )/g)];
+  let m=todas.find(x=>x[1]||x[3]||x[4])||todas[todas.length-1];
+  if(m){ let h=+m[2], mi=m[3]?+m[3]:0; const suf=m[4]||'';
+    if(h<=23 && mi<60){ if(/pm|tarde|noche/.test(suf)&&h<12) h+=12; else if(!suf&&h>=1&&h<=7) h+=12;
+      hora=pad(h)+':'+pad(mi); t=t.replace(m[0],' '); } }
+  if(/factur/.test(t)) cat='facturas'; else if(/pedido/.test(t)) cat='pedidos';
+  let titulo=t.replace(/\s+/g,' ').trim();
+  const pal=' '+titulo+' ';
+  const prov=proveedores.map(p=>{const n=quitarAc(p.nombre);
+      const s=pal.includes(' '+n+' ')?100:n.split(' ').filter(w=>w.length>2&&pal.includes(' '+w+' ')).length;
+      return {p,s};}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.p)[0];
+  if(prov && !/factur|pedido/.test(titulo)){ cat='compras'; if(!/compra/.test(titulo)) titulo='Compra a '+prov.nombre; }
+  // recuperar el texto original (con acentos y mayúsculas) si no cambiamos el título
+  if(!/^Compra a /.test(titulo)){ const orig=txt.trim().split(/\s+/); const keep=titulo.split(' ');
+    titulo=orig.filter(w=>keep.includes(quitarAc(w))).join(' ')||titulo; }
+  titulo=titulo.charAt(0).toUpperCase()+titulo.slice(1);
+  return {titulo,fecha,hora,categoria:cat,aviso_min:10};
+}
+$('frase').addEventListener('input',()=>{
+  const v=$('frase').value.trim(); if(!v){ $('frase-prev').textContent=''; return; }
+  const e=entender(v), dd=e.fecha===hoyISO()?'hoy':e.fecha===manISO()?'mañana':e.fecha.slice(8)+'/'+e.fecha.slice(5,7);
+  $('frase-prev').innerHTML='<b>'+esc(e.titulo||'…')+'</b> · '+dd+(e.hora?' '+e.hora:' · sin hora')+' · '+CATS[e.categoria];
+});
+$('f-frase').addEventListener('submit',e=>{
+  e.preventDefault(); const v=$('frase').value.trim(); if(!v) return;
+  const ev=entender(v); if(!ev.titulo) return aviso('Escribe qué');
+  guardar(ev).then(()=>{ $('frase').value=''; $('frase-prev').textContent=''; $('frase').blur(); });
 });
 
 function horaSugerida(p){
