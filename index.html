@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mi día">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Mi día</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8f0f8);--sky:#4fb3e8;--soft:light-dark(#eef6fc,#13263d);--line:light-dark(#d9e6f0,#22384f);--mut:light-dark(#5a6b7d,#9fb2c4);--acc:#ff7a1a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left);overflow-x:clip}
+h1,h2{font-family:Outfit,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+header{background:var(--sky);color:#0b1726;padding:18px 16px 16px}
+header h1{font-size:34px}
+#fecha-txt{font-size:15px;margin-top:4px}
+.dias{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--soft);color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.dias button{background:rgba(255,255,255,.55);color:#0b1726}
+.dias button.on{background:#0b1726;color:#fff}
+.dias input{min-height:44px;border-radius:12px;border:0;padding:0 10px;background:rgba(255,255,255,.55);color:#0b1726}
+main{padding:0 16px;max-width:720px;margin:0 auto}
+section{margin-top:22px}
+h2{font-size:22px;margin-bottom:10px}
+.barra{height:10px;background:var(--soft);border-radius:6px;overflow:hidden;margin:4px 0 2px}
+.barra i{display:block;height:100%;background:var(--acc);border-radius:6px;transition:width .3s}
+.prog{font-size:14px;color:var(--mut)}
+.grupo{margin-bottom:12px}
+.grupo b{display:block;font-size:13px;color:var(--mut);font-weight:600;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:var(--soft);border:1px solid var(--line)}
+.chips button.nuevo{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ul{list-style:none;margin:0;padding:0}
+li.it{display:grid;grid-template-columns:44px 64px minmax(0,1fr) auto;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+li.it .h{font-weight:600;font-variant-numeric:tabular-nums}
+li.it .t{overflow-wrap:anywhere}
+li.it .c{font-size:13px;color:var(--mut)}
+li.it.hecho .t{text-decoration:line-through;color:var(--mut)}
+li.it.prox{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 14%,transparent),transparent)}
+.chk{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--line);background:transparent;font-size:20px}
+li.hecho .chk{background:var(--acc);border-color:var(--acc);color:#fff}
+.del{background:transparent;color:var(--mut);padding:0 8px}
+.vacio{color:var(--mut);padding:12px 0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border-radius:0;background:transparent;min-height:60px;color:var(--mut);font-weight:600}
+nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
+.vista{display:none}.vista.on{display:block}
+form.fila{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) auto;margin-bottom:12px}
+input[type=text],input[type=time],input[type=date],input[type=number],input[type=password],select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
+.dsem{display:flex;flex-wrap:wrap;gap:6px}
+.dsem label{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);cursor:pointer}
+.dsem input{position:absolute;opacity:0;pointer-events:none}
+.dsem label:has(input:checked){background:var(--ink);color:var(--bg)}
+.prim{background:var(--acc);color:#fff;font-weight:600}
+dialog{border:0;border-radius:18px;padding:18px;width:min(460px,calc(100% - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(11,23,38,.45)}
+dialog h2{margin-bottom:12px}
+.campo{display:grid;gap:4px;margin-bottom:10px}
+.campo span{font-size:13px;color:var(--mut)}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.acc{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+#aviso{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;display:none;z-index:9}
+.lista-admin li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.nota{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mi día</h1>
+  <div id="fecha-txt"></div>
+  <div class="dias">
+    <button id="b-hoy" class="on">Hoy</button>
+    <button id="b-man">Mañana</button>
+    <input type="date" id="f-dia" aria-label="Elegir día">
+  </div>
+</header>
+
+<main>
+  <div class="vista on" id="v-dia">
+    <section>
+      <h2>Apuntar rápido</h2>
+      <div id="rapidos"></div>
+    </section>
+    <section>
+      <h2 id="t-lista">Hoy</h2>
+      <div class="barra"><i id="barra" style="width:0"></i></div>
+      <div class="prog" id="prog"></div>
+      <ul id="lista"></ul>
+    </section>
+  </div>
+
+  <div class="vista" id="v-rut">
+    <section>
+      <h2>Rutinas</h2>
+      <p class="nota">Se repiten solas los días que marques; no hace falta apuntarlas cada vez.</p>
+      <ul class="lista-admin" id="l-rut"></ul>
+    </section>
+    <section>
+      <h2>Nueva rutina</h2>
+      <form id="f-rut">
+        <div class="campo"><span>Qué</span><input type="text" id="r-tit" required placeholder="Registrar pedidos"></div>
+        <div class="dos">
+          <div class="campo"><span>Hora</span><input type="time" id="r-hora" value="09:00"></div>
+          <div class="campo"><span>Tipo</span><select id="r-cat"></select></div>
+        </div>
+        <div class="campo"><span>Días</span><div class="dsem" id="r-dias"></div></div>
+        <button class="prim" type="submit">Añadir rutina</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="vista" id="v-prov">
+    <section>
+      <h2>Proveedores</h2>
+      <p class="nota">Cada proveedor aparece como botón de compra rápida.</p>
+      <form class="fila" id="f-prov"><input type="text" id="p-nom" placeholder="Nombre del proveedor" required><button class="prim" type="submit">Añadir</button></form>
+      <ul class="lista-admin" id="l-prov"></ul>
+    </section>
+    <section>
+      <h2>Botones rápidos</h2>
+      <form id="f-pla">
+        <div class="campo"><span>Texto del botón</span><input type="text" id="pl-tit" placeholder="Pagar luz" required></div>
+        <div class="dos">
+          <div class="campo"><span>Hora por defecto</span><input type="time" id="pl-hora"></div>
+          <div class="campo"><span>Tipo</span><select id="pl-cat"></select></div>
+        </div>
+        <button class="prim" type="submit">Añadir botón</button>
+      </form>
+      <ul class="lista-admin" id="l-pla"></ul>
+    </section>
+    <section>
+      <h2>Conexión</h2>
+      <p class="nota" id="estado-con"></p>
+      <button id="b-clave">Cambiar clave de acceso</button>
+    </section>
+  </div>
+</main>
+
+<nav>
+  <button class="on" data-v="v-dia">Día</button>
+  <button data-v="v-rut">Rutinas</button>
+  <button data-v="v-prov">Ajustes</button>
+</nav>
+
+<dialog id="d-ev">
+  <form method="dialog" id="f-ev">
+    <h2 id="d-tit">Nuevo evento</h2>
+    <div class="campo"><span>Qué</span><input type="text" id="e-tit" required></div>
+    <div class="dos">
+      <div class="campo"><span>Día</span><input type="date" id="e-fecha" required></div>
+      <div class="campo"><span>Hora</span><input type="time" id="e-hora"></div>
+    </div>
+    <div class="dos">
+      <div class="campo"><span>Avisar antes (min)</span><input type="number" id="e-aviso" min="0" max="1440" value="10"></div>
+      <div class="campo"><span>Tipo</span><select id="e-cat"></select></div>
+    </div>
+    <div class="campo"><span>Notas</span><input type="text" id="e-notas"></div>
+    <div class="acc"><button type="button" id="e-cancel">Cancelar</button><button class="prim" type="submit">Guardar</button></div>
+  </form>
+</dialog>
+
+<dialog id="d-clave">
+  <form method="dialog" id="f-clave">
+    <h2>Clave de acceso</h2>
+    <p class="nota">Escribe la clave de tu proyecto "Mi día". Se guarda solo en este dispositivo.</p>
+    <div class="campo"><input type="password" id="c-val" autocomplete="off" required></div>
+    <div class="acc"><button class="prim" type="submit">Entrar</button></div>
+  </form>
+</dialog>
+
+<div id="aviso" role="status"></div>
+
+<script>
+{
+const URL_API='https://ahcoailgefnkyadupttn.supabase.co/rest/v1';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFoY29haWxnZWZua3lhZHVwdHRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1NzE1OTksImV4cCI6MjExMzE0NzU5OX0.gSsE6RAswq15AJqqXj3mvb2Gou1ZNQOr-ondoWOrY8I';
+const CATS={compras:'Compras',facturas:'Facturas',pedidos:'Pedidos',otro:'Otro'};
+const DSEM=['D','L','M','X','J','V','S'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hoyISO=()=>iso(new Date());
+const manISO=()=>{const d=new Date();d.setDate(d.getDate()+1);return iso(d);};
+const hm=t=>t?t.slice(0,5):'';
+
+let clave='';try{clave=localStorage.getItem('midia.clave')||'';}catch(e){}
+let dia=hoyISO(), plantillas=[], proveedores=[], rutinas=[], items=[];
+
+function aviso(t){const a=$('aviso');a.textContent=t;a.style.display='block';clearTimeout(aviso.t);aviso.t=setTimeout(()=>a.style.display='none',2200);}
+
+function api(path,opt={}){
+  const h={apikey:ANON,Authorization:'Bearer '+ANON,'x-clave':clave,'Content-Type':'application/json'};
+  if(opt.prefer) h.Prefer=opt.prefer;
+  return fetch(URL_API+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined})
+    .then(r=>{ if(!r.ok) return r.text().then(t=>{throw new Error(t||r.status);}); return r.status===204?null:r.text().then(t=>t?JSON.parse(t):null); });
+}
+const rpc=(fn,args)=>api('/rpc/'+fn,{method:'POST',body:args});
+
+function pedirClave(){ $('c-val').value=''; $('d-clave').showModal(); }
+$('f-clave').addEventListener('submit',e=>{
+  e.preventDefault(); clave=$('c-val').value.trim();
+  api('/proveedores?select=id&limit=1').then(r=>{
+    if(!r.length && !proveedores.length){ /* puede estar vacía; comprobamos con rutinas */ }
+    try{localStorage.setItem('midia.clave',clave);}catch(x){}
+    $('d-clave').close(); cargarTodo();
+  }).catch(()=>aviso('No se pudo conectar'));
+});
+$('b-clave').onclick=pedirClave;
+
+function opcionesCat(sel){ $(sel).innerHTML=Object.keys(CATS).map(k=>'<option value="'+k+'">'+CATS[k]+'</option>').join(''); }
+['e-cat','r-cat','pl-cat'].forEach(opcionesCat);
+$('r-dias').innerHTML=DSEM.map((d,i)=>'<label><input type="checkbox" value="'+i+'" '+(i>0&&i<7?'checked':'')+'>'+d+'</label>').join('');
+
+function textoFecha(){
+  const [y,m,d]=dia.split('-').map(Number); const f=new Date(y,m-1,d);
+  const txt=f.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
+  $('fecha-txt').textContent=txt.charAt(0).toUpperCase()+txt.slice(1);
+  $('t-lista').textContent=dia===hoyISO()?'Hoy':dia===manISO()?'Mañana':txt.charAt(0).toUpperCase()+txt.slice(1);
+  $('b-hoy').classList.toggle('on',dia===hoyISO()); $('b-man').classList.toggle('on',dia===manISO());
+  $('f-dia').value=dia;
+}
+$('b-hoy').onclick=()=>{dia=hoyISO();textoFecha();cargarDia();};
+$('b-man').onclick=()=>{dia=manISO();textoFecha();cargarDia();};
+$('f-dia').onchange=e=>{if(e.target.value){dia=e.target.value;textoFecha();cargarDia();}};
+
+function pintarRapidos(){
+  const grupos={};
+  plantillas.forEach(p=>{(grupos[p.categoria]=grupos[p.categoria]||[]).push(p);});
+  let html=Object.keys(CATS).filter(k=>grupos[k]).map(k=>'<div class="grupo"><b>'+CATS[k]+'</b><div class="chips">'+
+    grupos[k].map(p=>'<button data-pl="'+p.id+'">'+esc(p.titulo)+'</button>').join('')+'</div></div>').join('');
+  html+='<div class="chips"><button class="nuevo" id="b-nuevo">+ Otro evento</button></div>';
+  $('rapidos').innerHTML=html;
+}
+$('rapidos').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.id==='b-nuevo') return abrirEvento({});
+  const p=plantillas.find(x=>String(x.id)===b.dataset.pl); if(p) abrirEvento(p);
+});
+
+function horaSugerida(p){
+  if(p.hora) return hm(p.hora);
+  const d=new Date(); d.setMinutes(0); d.setHours(d.getHours()+1); return pad(d.getHours())+':00';
+}
+function abrirEvento(p){
+  $('d-tit').textContent=p.titulo?p.titulo:'Nuevo evento';
+  $('e-tit').value=p.titulo||''; $('e-fecha').value=dia; $('e-hora').value=horaSugerida(p);
+  $('e-aviso').value=p.aviso_min??10; $('e-cat').value=p.categoria||'otro'; $('e-notas').value='';
+  $('d-ev').showModal(); if(!p.titulo) $('e-tit').focus();
+}
+$('e-cancel').onclick=()=>$('d-ev').close();
+$('f-ev').addEventListener('submit',e=>{
+  e.preventDefault();
+  const ev={titulo:$('e-tit').value.trim(),fecha:$('e-fecha').value,hora:$('e-hora').value||null,
+    aviso_min:Number($('e-aviso').value)||0,categoria:$('e-cat').value,notas:$('e-notas').value.trim()||null};
+  if(!ev.titulo) return;
+  api('/eventos',{method:'POST',body:ev,prefer:'return=minimal'}).then(()=>{
+    $('d-ev').close(); aviso('Guardado ✓'); if(ev.fecha===dia) cargarDia();
+  }).catch(err=>aviso('Error al guardar'));
+});
+
+function pintarDia(){
+  const ahora=new Date(), hhmm=pad(ahora.getHours())+':'+pad(ahora.getMinutes());
+  const esHoy=dia===hoyISO();
+  const prox=esHoy?items.find(i=>!i.hecho&&i.hora&&hm(i.hora)>=hhmm):null;
+  const hechos=items.filter(i=>i.hecho).length;
+  $('barra').style.width=items.length?Math.round(hechos/items.length*100)+'%':'0';
+  $('prog').textContent=items.length?hechos+' de '+items.length+' hechos':'';
+  $('lista').innerHTML=items.length?items.map((i,n)=>'<li class="it'+(i.hecho?' hecho':'')+(i===prox?' prox':'')+'">'+
+    '<button class="chk" data-n="'+n+'" aria-label="Marcar hecho">'+(i.hecho?'✓':'')+'</button>'+
+    '<span class="h">'+(hm(i.hora)||'—')+'</span>'+
+    '<span><span class="t">'+esc(i.titulo)+'</span><br><span class="c">'+(CATS[i.categoria]||'')+(i.tipo==='rutina'?' · diaria':'')+(i.notas?' · '+esc(i.notas):'')+'</span></span>'+
+    (i.tipo==='evento'?'<button class="del" data-d="'+n+'" aria-label="Borrar">✕</button>':'<span></span>')+'</li>').join('')
+    :'<li class="vacio">Nada apuntado para este día.</li>';
+}
+$('lista').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.n!==undefined){ const i=items[b.dataset.n]; i.hecho=!i.hecho; pintarDia();
+    rpc('marcar',{p_tipo:i.tipo,p_id:i.id,p_dia:dia,p_hecho:i.hecho}).catch(()=>{i.hecho=!i.hecho;pintarDia();aviso('Error');}); }
+  if(b.dataset.d!==undefined){ const i=items[b.dataset.d];
+    api('/eventos?id=eq.'+i.id,{method:'DELETE'}).then(()=>{aviso('Borrado');cargarDia();}).catch(()=>aviso('Error')); }
+});
+
+function cargarDia(){ return rpc('mi_dia',{dia}).then(r=>{items=r||[];pintarDia();}).catch(()=>aviso('Sin conexión')); }
+
+function pintarRutinas(){
+  $('l-rut').innerHTML=rutinas.length?rutinas.map(r=>'<li><span><b>'+(hm(r.hora)||'—')+'</b> '+esc(r.titulo)+'<br><span class="nota">'+
+    r.dias.slice().sort().map(d=>DSEM[d]).join(' ')+' · '+(CATS[r.categoria]||'')+'</span></span><button class="del" data-r="'+r.id+'" aria-label="Borrar rutina">✕</button></li>').join('')
+    :'<li class="vacio">Sin rutinas.</li>';
+}
+$('l-rut').addEventListener('click',e=>{const b=e.target.closest('[data-r]'); if(!b) return;
+  api('/rutinas?id=eq.'+b.dataset.r,{method:'DELETE'}).then(()=>{aviso('Rutina borrada');cargarTodo();});});
+$('f-rut').addEventListener('submit',e=>{
+  e.preventDefault();
+  const dias=[...$('r-dias').querySelectorAll('input:checked')].map(x=>Number(x.value));
+  if(!dias.length) return aviso('Elige al menos un día');
+  api('/rutinas',{method:'POST',prefer:'return=minimal',body:{titulo:$('r-tit').value.trim(),hora:$('r-hora').value||null,categoria:$('r-cat').value,dias}})
+    .then(()=>{$('r-tit').value='';aviso('Rutina añadida ✓');cargarTodo();}).catch(()=>aviso('Error'));
+});
+
+function pintarAjustes(){
+  $('l-prov').innerHTML=proveedores.map(p=>'<li><span>'+esc(p.nombre)+'</span><button class="del" data-p="'+p.id+'" aria-label="Borrar proveedor">✕</button></li>').join('')||'<li class="vacio">Sin proveedores.</li>';
+  $('l-pla').innerHTML=plantillas.filter(p=>!p.proveedor_id).map(p=>'<li><span>'+esc(p.titulo)+' <span class="nota">'+(CATS[p.categoria]||'')+(p.hora?' · '+hm(p.hora):'')+'</span></span><button class="del" data-pl="'+p.id+'" aria-label="Borrar botón">✕</button></li>').join('');
+  $('estado-con').textContent=clave?'Conectado a tu proyecto "Mi día".':'Sin clave.';
+}
+$('l-prov').addEventListener('click',e=>{const b=e.target.closest('[data-p]'); if(!b) return;
+  api('/proveedores?id=eq.'+b.dataset.p,{method:'DELETE'}).then(()=>{aviso('Proveedor borrado');cargarTodo();});});
+$('l-pla').addEventListener('click',e=>{const b=e.target.closest('[data-pl]'); if(!b) return;
+  api('/plantillas?id=eq.'+b.dataset.pl,{method:'DELETE'}).then(()=>{aviso('Botón borrado');cargarTodo();});});
+$('f-prov').addEventListener('submit',e=>{
+  e.preventDefault(); const nombre=$('p-nom').value.trim(); if(!nombre) return;
+  api('/proveedores',{method:'POST',prefer:'return=representation',body:{nombre}})
+    .then(r=>api('/plantillas',{method:'POST',prefer:'return=minimal',body:{categoria:'compras',titulo:'Compra a '+nombre,proveedor_id:r[0].id,orden:r[0].id}}))
+    .then(()=>{$('p-nom').value='';aviso('Proveedor añadido ✓');cargarTodo();}).catch(()=>aviso('Error'));
+});
+$('f-pla').addEventListener('submit',e=>{
+  e.preventDefault();
+  api('/plantillas',{method:'POST',prefer:'return=minimal',body:{titulo:$('pl-tit').value.trim(),hora:$('pl-hora').value||null,categoria:$('pl-cat').value,orden:500}})
+    .then(()=>{$('pl-tit').value='';aviso('Botón añadido ✓');cargarTodo();}).catch(()=>aviso('Error'));
+});
+
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.vista').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v)); scrollTo(0,0);});
+
+function cargarTodo(){
+  if(!clave) return pedirClave();
+  return Promise.all([
+    api('/plantillas?select=*&order=orden,id').then(r=>plantillas=r),
+    api('/proveedores?select=*&order=nombre').then(r=>proveedores=r),
+    api('/rutinas?select=*&activa=eq.true&order=hora').then(r=>rutinas=r),
+  ]).then(()=>{pintarRapidos();pintarRutinas();pintarAjustes();return cargarDia();})
+    .catch(()=>aviso('Sin conexión'));
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && clave){ if(dia<hoyISO()) dia=hoyISO(); textoFecha(); cargarDia(); } });
+textoFecha(); cargarTodo();
+}
+</script>
+</body>
+</html>
